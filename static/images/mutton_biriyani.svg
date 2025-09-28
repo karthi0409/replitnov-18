@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <defs>
+    <radialGradient id="plateGrad" cx="50%" cy="30%" r="60%">
+      <stop offset="0%" stop-color="#f8f9fa"/>
+      <stop offset="100%" stop-color="#e9ecef"/>
+    </radialGradient>
+    <radialGradient id="riceGrad" cx="50%" cy="40%" r="50%">
+      <stop offset="0%" stop-color="#fff3cd"/>
+      <stop offset="100%" stop-color="#ffc107"/>
+    </radialGradient>
+    <radialGradient id="muttonGrad" cx="50%" cy="40%" r="40%">
+      <stop offset="0%" stop-color="#8b4513"/>
+      <stop offset="100%" stop-color="#654321"/>
+    </radialGradient>
+  </defs>
+  
+  <!-- Plate -->
+  <ellipse cx="100" cy="160" rx="85" ry="35" fill="url(#plateGrad)" stroke="#dee2e6" stroke-width="2"/>
+  
+  <!-- Rice base -->
+  <ellipse cx="100" cy="140" rx="70" ry="25" fill="url(#riceGrad)"/>
+  
+  <!-- Rice grains -->
+  <rect x="70" y="130" width="3" height="8" fill="#ffc107" rx="1"/>
+  <rect x="80" y="135" width="3" height="10" fill="#ffca2c" rx="1"/>
+  <rect x="90" y="128" width="3" height="12" fill="#ffc107" rx="1"/>
+  <rect x="100" y="132" width="3" height="9" fill="#ffca2c" rx="1"/>
+  <rect x="110" y="130" width="3" height="11" fill="#ffc107" rx="1"/>
+  <rect x="120" y="134" width="3" height="8" fill="#ffca2c" rx="1"/>
+  <rect x="130" y="129" width="3" height="13" fill="#ffc107" rx="1"/>
+  
+  <!-- Mutton pieces -->
+  <ellipse cx="85" cy="115" rx="14" ry="9" fill="url(#muttonGrad)"/>
+  <ellipse cx="115" cy="120" rx="12" ry="7" fill="url(#muttonGrad)"/>
+  <ellipse cx="100" cy="108" rx="10" ry="6" fill="url(#muttonGrad)"/>
+  
+  <!-- Spices -->
+  <circle cx="75" cy="125" r="2" fill="#dc3545"/>
+  <circle cx="125" cy="118" r="1.5" fill="#28a745"/>
+  <circle cx="95" cy="122" r="1" fill="#fd7e14"/>
+  <circle cx="105" cy="115" r="1.5" fill="#6f42c1"/>
+  
+  <!-- Steam -->
+  <path d="M60 80 Q62 70 60 60 Q58 70 60 80" fill="#adb5bd" opacity="0.6"/>
+  <path d="M140 85 Q142 75 140 65 Q138 75 140 85" fill="#adb5bd" opacity="0.6"/>
+  <path d="M100 75 Q102 65 100 55 Q98 65 100 75" fill="#adb5bd" opacity="0.6"/>
+</svg>

@@ -1,0 +1,499 @@
+{% extends "base.html" %}
+
+{% block title %}Menu & Ordering - Restaurant Chatbot{% endblock %}
+
+{% block content %}
+
+<!-- Rainbow Rain Effect -->
+<div class="raindrop-layer" id="rainContainer"></div>
+
+
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const rainContainer = document.getElementById('rainContainer');
+    const colors = [
+        'rgba(30, 144, 255, 0.3)', // blue
+        'rgba(255, 20, 147, 0.3)', // pink
+        'rgba(50, 205, 50, 0.3)',  // green
+        'rgba(255, 165, 0, 0.3)',  // orange
+        'rgba(138, 43, 226, 0.3)', // purple
+        'rgba(220, 20, 60, 0.3)',  // crimson
+        'rgba(255, 215, 0, 0.3)',  // gold
+        'rgba(72, 61, 139, 0.3)'   // dark slate blue
+    ];
+
+    function createRaindrop() {
+        const drop = document.createElement('div');
+        drop.className = 'raindrop';
+        
+        const randomColor = colors[Math.floor(Math.random() * colors.length)];
+        const randomSize = Math.random() * 3 + 1;
+        const randomDuration = Math.random() * 3 + 2;
+        const randomDelay = Math.random() * 5;
+        const randomPosition = Math.random() * 100;
+        
+        drop.style.background = `linear-gradient(180deg, ${randomColor} 0%, transparent 100%)`;
+        drop.style.width = randomSize + 'px';
+        drop.style.left = randomPosition + '%';
+        drop.style.animationDuration = randomDuration + 's';
+        drop.style.animationDelay = randomDelay + 's';
+        
+        rainContainer.appendChild(drop);
+        
+        setTimeout(() => {
+            if (drop.parentNode) {
+                drop.parentNode.removeChild(drop);
+            }
+        }, (randomDuration + randomDelay) * 1000);
+    }
+
+    // Create initial raindrops
+    for (let i = 0; i < 15; i++) {
+        createRaindrop();
+    }
+
+    // Continue creating raindrops
+    setInterval(createRaindrop, 300);
+});
+</script>
+
+<!-- Hero Section -->
+<section class="hero-section">
+    <div class="container">
+        <div class="row align-items-center min-vh-50">
+            <div class="col-lg-6">
+                <h1 class="display-4 fw-bold mb-3">
+                    <span class="gradient-text-primary">Authentic Indian</span><br>
+                    <span class="gradient-text-restaurant">Restaurant</span> <span class="gradient-text-experience">Experience</span>
+                </h1>
+                <p class="lead mb-4 colorful-description">
+                    From <span class="text-biriyani">aromatic Biriyani</span> to <span class="text-spicy">spicy Chicken Specials</span> - explore our <span class="text-comprehensive">comprehensive menu</span> 
+                    and enjoy <span class="text-quality">restaurant-quality food</span> delivered to your doorstep.
+                </p>
+                <div class="d-flex flex-wrap gap-3 align-items-center">
+                    <a href="#menu" class="btn btn-primary btn-lg">
+                        <i class="fas fa-list-ul me-2"></i>Browse Menu
+                    </a>
+                    <div class="animated-arrow-container">
+                        <div class="fluid-arrow">
+                            <div class="arrow-body"></div>
+                            <div class="arrow-head"></div>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center text-muted">
+                        <i class="fas fa-clock me-2"></i>
+                        <span>Fast delivery in 30-45 mins</span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="hero-image-container text-center">
+                    <div class="restaurant-logo-container">
+                        <img src="{{ url_for('static', filename='images/lk-food-hub-logo.jpg') }}" 
+                             alt="L★K FOOD HUB Logo" 
+                             class="restaurant-logo-circular">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Loading Spinner -->
+<div id="loading-spinner" class="text-center py-5" style="display: none;">
+    <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">Loading...</span>
+    </div>
+    <p class="mt-2">Loading menu...</p>
+</div>
+
+<!-- Menu Section -->
+<section id="menu" class="py-5">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-8">
+                <h2 class="section-title mb-4">
+                    <i class="fas fa-list-ul text-primary me-2"></i>Our Menu
+                </h2>
+                
+                <!-- Menu Categories -->
+                <div id="menu-categories">
+                    <!-- Categories will be loaded dynamically -->
+                </div>
+            </div>
+            
+            <!-- Cart Sidebar -->
+            <div class="col-lg-4">
+                <div class="cart-sidebar position-sticky" style="top: 100px;">
+                    <div class="card">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0">
+                                <i class="fas fa-shopping-cart me-2"></i>Your Order
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="cart-items">
+                                <p class="text-muted text-center py-3">Your cart is empty</p>
+                            </div>
+                            <div id="cart-total" class="border-top pt-3" style="display: none;">
+                                <div class="d-flex justify-content-between">
+                                    <strong>Total: ₹<span id="total-amount">0</span></strong>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-footer">
+                            <button id="checkout-btn" class="btn btn-success w-100" disabled>
+                                <i class="fas fa-check me-2"></i>Proceed to Checkout
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Checkout Modal -->
+<div class="modal fade" id="checkoutModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Complete Your Order</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="checkout-form">
+                    <div class="mb-3">
+                        <label for="customer-name" class="form-label">Name *</label>
+                        <input type="text" class="form-control" id="customer-name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="customer-phone" class="form-label">Phone Number *</label>
+                        <input type="tel" class="form-control" id="customer-phone" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="table-number" class="form-label">Table Number *</label>
+                        <select class="form-control" id="table-number" required>
+                            <option value="">Select Table Number</option>
+                            <option value="1">Table 1</option>
+                            <option value="2">Table 2</option>
+                            <option value="3">Table 3</option>
+                            <option value="4">Table 4</option>
+                            <option value="5">Table 5</option>
+                            <option value="6">Table 6</option>
+                            <option value="7">Table 7</option>
+                            <option value="8">Table 8</option>
+                            <option value="9">Table 9</option>
+                            <option value="10">Table 10</option>
+                            <option value="takeaway">Takeaway</option>
+                        </select>
+                    </div>
+                    
+                    <!-- Payment Method Selection -->
+                    <div class="mb-3">
+                        <label class="form-label">Payment Method *</label>
+                        <div class="payment-methods">
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <input type="radio" class="btn-check" name="payment-method" id="gpay" value="gpay" required>
+                                    <label class="btn btn-outline-primary w-100 payment-btn" for="gpay">
+                                        <div class="payment-logo">
+                                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                                                <rect width="24" height="24" rx="4" fill="#4285f4"/>
+                                                <path d="M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.133 0 12.48 0 5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36 2.16-2.16 2.84-5.213 2.84-7.667 0-.76-.053-1.467-.173-2.053H12.48z" fill="white"/>
+                                            </svg>
+                                        </div>
+                                        <div>Google Pay</div>
+                                    </label>
+                                </div>
+                                <div class="col-6">
+                                    <input type="radio" class="btn-check" name="payment-method" id="phonepe" value="phonepe" required>
+                                    <label class="btn btn-outline-primary w-100 payment-btn" for="phonepe">
+                                        <div class="payment-logo">
+                                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                                                <rect width="24" height="24" rx="4" fill="#5f259f"/>
+                                                <path d="M12 3L3 12h4v6h10v-6h4L12 3z" fill="white"/>
+                                            </svg>
+                                        </div>
+                                        <div>PhonePe</div>
+                                    </label>
+                                </div>
+                                <div class="col-6">
+                                    <input type="radio" class="btn-check" name="payment-method" id="paytm" value="paytm" required>
+                                    <label class="btn btn-outline-primary w-100 payment-btn" for="paytm">
+                                        <div class="payment-logo">
+                                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                                                <rect width="24" height="24" rx="4" fill="#00baf2"/>
+                                                <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="white" stroke-width="2" fill="none"/>
+                                            </svg>
+                                        </div>
+                                        <div>Paytm</div>
+                                    </label>
+                                </div>
+                                <div class="col-6">
+                                    <input type="radio" class="btn-check" name="payment-method" id="upi" value="upi" required>
+                                    <label class="btn btn-outline-primary w-100 payment-btn" for="upi">
+                                        <div class="payment-logo">
+                                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                                                <rect width="24" height="24" rx="4" fill="#ff6600"/>
+                                                <text x="12" y="16" text-anchor="middle" fill="white" font-size="8" font-weight="bold">UPI</text>
+                                            </svg>
+                                        </div>
+                                        <div>UPI</div>
+                                    </label>
+                                </div>
+                                <div class="col-6">
+                                    <input type="radio" class="btn-check" name="payment-method" id="card" value="card" required>
+                                    <label class="btn btn-outline-primary w-100 payment-btn" for="card">
+                                        <div class="payment-logo">
+                                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                                                <rect width="20" height="14" x="2" y="5" rx="2" stroke="#333" stroke-width="2" fill="none"/>
+                                                <path d="M2 10h20" stroke="#333" stroke-width="2"/>
+                                                <path d="M6 14h2" stroke="#333" stroke-width="2"/>
+                                                <path d="M10 14h2" stroke="#333" stroke-width="2"/>
+                                            </svg>
+                                        </div>
+                                        <div>Card</div>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Credit Card Details Section (only shown when card is selected) -->
+                    <div id="card-details-section" class="mb-3" style="display: none;">
+                        <div class="card">
+                            <div class="card-header bg-dark text-white">
+                                <h6 class="mb-0">
+                                    <i class="fas fa-credit-card me-2"></i>Card Details
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-8 mb-3">
+                                        <label for="card-number" class="form-label">Card Number *</label>
+                                        <input type="text" class="form-control" id="card-number" 
+                                               placeholder="1234 5678 9012 3456" maxlength="19">
+                                    </div>
+                                    <div class="col-md-4 mb-3">
+                                        <label for="card-cvv" class="form-label">CVV *</label>
+                                        <input type="text" class="form-control" id="card-cvv" 
+                                               placeholder="123" maxlength="4">
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label for="card-expiry" class="form-label">Expiry Date *</label>
+                                        <input type="text" class="form-control" id="card-expiry" 
+                                               placeholder="MM/YY" maxlength="5">
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label for="card-holder" class="form-label">Cardholder Name *</label>
+                                        <input type="text" class="form-control" id="card-holder" 
+                                               placeholder="John Doe">
+                                    </div>
+                                </div>
+                                <div class="text-muted small">
+                                    <i class="fas fa-shield-alt me-1"></i>Your card details are secure and encrypted
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="border rounded p-3 bg-light">
+                        <h6>Order Summary</h6>
+                        <div id="checkout-summary"></div>
+                        <hr>
+                        <div class="d-flex justify-content-between">
+                            <strong>Total: ₹<span id="checkout-total">0</span></strong>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" id="place-order-btn" class="btn btn-success">
+                    <i class="fas fa-credit-card me-2"></i>Proceed to Payment
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Payment Confirmation Modal -->
+<div class="modal fade" id="paymentModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-credit-card me-2"></i>Payment Confirmation
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="payment-details">
+                    <!-- Payment Method Display -->
+                    <div class="payment-method-display mb-4">
+                        <div id="selected-payment-method" class="d-flex align-items-center justify-content-center gap-3 mb-3 p-3 border rounded bg-light">
+                            <div id="payment-icon"></div>
+                            <strong id="payment-method-name" class="fs-5"></strong>
+                        </div>
+                    </div>
+
+                    <!-- Custom Amount Input Section -->
+                    <div class="payment-amount-section mb-4">
+                        <div class="card">
+                            <div class="card-header bg-info text-white">
+                                <h6 class="mb-0">
+                                    <i class="fas fa-calculator me-2"></i>Payment Amount
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row align-items-center">
+                                    <div class="col-md-4">
+                                        <label for="custom-amount" class="form-label fw-bold">Enter Amount:</label>
+                                    </div>
+                                    <div class="col-md-5">
+                                        <div class="input-group">
+                                            <span class="input-group-text">₹</span>
+                                            <input type="number" class="form-control form-control-lg" id="custom-amount" 
+                                                   placeholder="0.00" min="1" step="0.01" required>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <button type="button" id="use-cart-total-btn" class="btn btn-outline-primary btn-sm">
+                                            <i class="fas fa-shopping-cart me-1"></i>Use Cart Total
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="mt-2">
+                                    <small class="text-muted">
+                                        <i class="fas fa-info-circle me-1"></i>
+                                        Cart Total: ₹<span id="original-cart-total">0</span> | You can pay any amount you prefer
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Payment Summary -->
+                    <div class="border rounded p-3 mb-3 bg-light">
+                        <h6 class="text-center mb-3">Payment Summary</h6>
+                        <div class="row">
+                            <div class="col-6">
+                                <div class="text-center">
+                                    <small class="text-muted">Cart Total</small><br>
+                                    <strong>₹<span id="cart-display-total">0</span></strong>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="text-center">
+                                    <small class="text-muted">Amount to Pay</small><br>
+                                    <strong class="text-success fs-5">₹<span id="payment-total">0</span></strong>
+                                </div>
+                            </div>
+                        </div>
+                        <hr class="my-2">
+                        <div class="d-flex justify-content-between">
+                            <span>Customer:</span>
+                            <strong id="payment-customer"></strong>
+                        </div>
+                    </div>
+
+                    <!-- Payment Status Indicator -->
+                    <div id="payment-status-indicator" class="alert alert-warning d-none">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <span id="payment-status-message"></span>
+                    </div>
+
+                    <!-- Payment Simulation Notice -->
+                    <div class="payment-simulation p-3 border rounded bg-info bg-opacity-10">
+                        <p class="mb-2">
+                            <i class="fas fa-info-circle text-info me-2"></i>
+                            <strong>Payment Simulation Mode</strong>
+                        </p>
+                        <p class="small text-muted mb-0">This is a demo environment. All payments are simulated for testing purposes.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-2"></i>Cancel
+                </button>
+                <button type="button" id="complete-payment-btn" class="btn btn-success btn-lg">
+                    <i class="fas fa-check me-2"></i>Complete Payment
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Success Modal -->
+<div class="modal fade" id="successModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-check-circle me-2"></i>Payment Successful!
+                </h5>
+            </div>
+            <div class="modal-body text-center">
+                <div class="success-animation mb-3">
+                    <div class="success-checkmark">
+                        <svg class="checkmark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 52">
+                            <circle class="checkmark-circle" cx="26" cy="26" r="25" fill="none"/>
+                            <path class="checkmark-check" fill="none" d="m14.1 27.2l7.1 7.2 16.7-16.8"/>
+                        </svg>
+                    </div>
+                </div>
+                <div id="success-message">
+                    <h4 class="text-success mb-3">Order Placed Successfully!</h4>
+                    <div class="payment-success-details bg-light rounded p-3 mb-3">
+                        <div class="row">
+                            <div class="col-6 text-start">
+                                <small class="text-muted">Order ID:</small><br>
+                                <strong id="order-id"></strong>
+                            </div>
+                            <div class="col-6 text-end">
+                                <small class="text-muted">Paid via:</small><br>
+                                <strong id="payment-method-used"></strong>
+                            </div>
+                        </div>
+                        <hr class="my-2">
+                        <div class="text-center">
+                            <small class="text-muted">Amount Paid:</small><br>
+                            <h5 class="text-success mb-0">₹<span id="amount-paid"></span></h5>
+                        </div>
+                    </div>
+                    <p class="mb-3">Your payment has been processed successfully and your order is being prepared!</p>
+                    <div class="alert alert-info">
+                        <i class="fas fa-clock me-2"></i>
+                        <strong>Estimated delivery time: 30-45 minutes</strong>
+                    </div>
+                </div>
+                <button type="button" id="send-to-whatsapp-btn" class="btn btn-primary mt-3">
+                    <i class="fas fa-sms me-2"></i>Send SMS to Restaurant
+                </button>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-success w-100" data-bs-dismiss="modal">
+                    <i class="fas fa-home me-2"></i>Continue Shopping
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Alert Container -->
+<div id="alert-container" class="position-fixed top-0 end-0 p-3" style="z-index: 1055;">
+    <!-- Alerts will be inserted here -->
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Initialize the application when DOM is loaded
+document.addEventListener('DOMContentLoaded', function() {
+    RestaurantApp.instance.init();
+});
+</script>
+{% endblock %}

@@ -4,6 +4,10 @@ from models import Order
 from menu_data import get_menu, validate_order_items
 import os
 import logging
+import stripe
+
+# Initialize Stripe with secret key
+stripe.api_key = os.environ.get('STRIPE_SECRET_KEY')
 
 @app.route('/')
 def index():
@@ -39,6 +43,44 @@ def get_menu_api():
             "message": str(e)
         }), 500
 
+@app.route('/create-payment-intent', methods=['POST'])
+def create_payment_intent():
+    """Create a Stripe Payment Intent for card payment"""
+    try:
+        data = request.get_json()
+        amount = data.get('amount')
+        
+        if not amount:
+            return jsonify({
+                "success": False,
+                "error": "Amount is required"
+            }), 400
+        
+        # Convert to smallest currency unit (paise for INR)
+        amount_in_paise = int(float(amount) * 100)
+        
+        # Create Payment Intent
+        intent = stripe.PaymentIntent.create(
+            amount=amount_in_paise,
+            currency='inr',
+            automatic_payment_methods={
+                'enabled': True,
+            },
+        )
+        
+        return jsonify({
+            "success": True,
+            "clientSecret": intent.client_secret,
+            "paymentIntentId": intent.id
+        }), 200
+        
+    except Exception as e:
+        logging.error(f"Error creating payment intent: {str(e)}")
+        return jsonify({
+            "success": False,
+            "error": str(e)
+        }), 500
+
 @app.route('/order', methods=['POST'])
 def create_order():
     """POST /order - Validate items, handle quantities, and store order"""
@@ -55,9 +97,8 @@ def create_order():
         customer_name = data.get('customer_name', '')
         customer_phone = data.get('customer_phone', '')
         table_number = data.get('table_number', '')
-        payment_method = data.get('payment_method', 'card')
-        custom_amount = data.get('custom_amount')  # Custom payment amount
-        card_details = data.get('card_details')  # Card details for card payments
+        payment_method = data.get('payment_method', 'cash')
+        payment_intent_id = data.get('payment_intent_id')  # For Stripe payments
         items = data.get('items', [])
         
         # Basic validation
@@ -73,44 +114,27 @@ def create_order():
                 "error": "No items in order"
             }), 400
         
-        # Validate card details if card payment is selected
+        # Validate payment for card payments
         if payment_method == 'card':
-            if not card_details:
+            if not payment_intent_id:
                 return jsonify({
                     "success": False,
-                    "error": "Card details are required for card payments"
+                    "error": "Payment confirmation required for card payments"
                 }), 400
             
-            # Validate card details structure
-            required_card_fields = ['card_number', 'card_expiry', 'card_cvv', 'card_holder']
-            for field in required_card_fields:
-                if not card_details.get(field):
-                    return jsonify({
-                        "success": False,
-                        "error": f"Card {field.replace('_', ' ')} is required"
-                    }), 400
-            
-            # Basic card validation
-            card_number = card_details.get('card_number', '').replace(' ', '')
-            if len(card_number) != 16 or not card_number.isdigit():
-                return jsonify({
-                    "success": False,
-                    "error": "Invalid card number format"
-                }), 400
-
-        # Validate custom amount if provided
-        if custom_amount is not None:
+            # Verify payment intent with Stripe
             try:
-                custom_amount = float(custom_amount)
-                if custom_amount <= 0:
+                intent = stripe.PaymentIntent.retrieve(payment_intent_id)
+                if intent.status != 'succeeded':
                     return jsonify({
                         "success": False,
-                        "error": "Payment amount must be greater than 0"
+                        "error": "Payment not completed"
                     }), 400
-            except (ValueError, TypeError):
+            except Exception as e:
+                logging.error(f"Error verifying payment: {str(e)}")
                 return jsonify({
                     "success": False,
-                    "error": "Invalid payment amount format"
+                    "error": "Payment verification failed"
                 }), 400
         
         # Validate order items
@@ -129,29 +153,15 @@ def create_order():
         order.customer_phone = customer_phone
         order.table_number = table_number
         order.payment_method = payment_method
-        order.payment_status = 'completed'  # Demo: All payments are successful
+        order.payment_status = 'completed' if payment_method == 'card' else 'pending'
         order.set_items(validated_items)
-        
-        # Handle custom amount or calculate from items
-        if custom_amount is not None and custom_amount > 0:
-            order.total_amount = custom_amount
-        else:
-            order.calculate_total()
+        order.calculate_total()
         
         # Save to database
         db.session.add(order)
         db.session.commit()
         
-        # Log payment details after commit when order.id is available
-        if custom_amount is not None and custom_amount > 0:
-            logging.info(f"Order {order.id} using custom amount: ₹{custom_amount}")
-        else:
-            logging.info(f"Order {order.id} using calculated total: ₹{order.total_amount}")
-        
-        # Log card payment processing (without sensitive details)
-        if payment_method == 'card' and card_details:
-            masked_card = '*' * 12 + card_details.get('card_number', '')[-4:]
-            logging.info(f"Order {order.id} processed card payment ending in {card_details.get('card_number', '')[-4:]} for {card_details.get('card_holder', '')}")
+        logging.info(f"Order {order.id} created - Payment: {payment_method}, Total: ₹{order.total_amount}")
         
         return jsonify({
             "success": True,

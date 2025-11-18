@@ -16,7 +16,16 @@ db = SQLAlchemy(model_class=Base)
 
 # Create the app
 app = Flask(__name__)
-app.secret_key = os.environ.get("SESSION_SECRET", "restaurant-chatbot-secret-key")
+
+# Set session secret - use environment variable or generate random one
+session_secret = os.environ.get("SESSION_SECRET")
+if not session_secret:
+    # Generate a random secret for development only
+    import secrets
+    session_secret = secrets.token_hex(32)
+    logging.warning("SESSION_SECRET not set. Using randomly generated secret. Set SESSION_SECRET environment variable for production.")
+
+app.secret_key = session_secret
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 
 # Enable CORS for API endpoints

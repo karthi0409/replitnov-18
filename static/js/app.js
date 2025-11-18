@@ -342,12 +342,14 @@ class RestaurantApp {
         // Get quantity from input
         const itemElement = buttonElement.closest('.menu-item');
         const quantityInput = itemElement ? itemElement.querySelector('.quantity-input') : null;
-        const quantity = quantityInput ? parseInt(quantityInput.value) || 0 : 0;
+        let quantity = quantityInput ? parseInt(quantityInput.value) || 0 : 0;
         
-        // Don't add to cart if quantity is 0
+        // If quantity is 0, default to 1 for better UX
         if (quantity === 0) {
-            this.showAlert('Please select quantity first', 'warning');
-            return;
+            quantity = 1;
+            if (quantityInput) {
+                quantityInput.value = 1;
+            }
         }
 
         console.log('Adding quantity:', quantity, 'of', menuItem.name);

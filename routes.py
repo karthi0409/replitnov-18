@@ -2,7 +2,6 @@ from flask import render_template, request, jsonify
 from app import app, db
 from models import Order
 from menu_data import get_menu, validate_order_items
-from send_message import send_whatsapp_order
 import os
 import logging
 
@@ -243,71 +242,6 @@ def send_to_kds():
             "message": str(e)
         }), 500
 
-@app.route('/send_to_whatsapp', methods=['POST'])
-def send_to_whatsapp():
-    """POST /send_to_whatsapp - Send order to restaurant via SMS"""
-    try:
-        data = request.get_json()
-        
-        if not data:
-            return jsonify({
-                "success": False,
-                "error": "No data provided"
-            }), 400
-        
-        order_id = data.get('order_id')
-        if not order_id:
-            return jsonify({
-                "success": False,
-                "error": "Order ID is required"
-            }), 400
-        
-        # Get order from database
-        order = Order.query.get(order_id)
-        if not order:
-            return jsonify({
-                "success": False,
-                "error": "Order not found"
-            }), 404
-        
-        if order.kds_sent:
-            return jsonify({
-                "success": False,
-                "error": "Order already sent to restaurant"
-            }), 400
-        
-        # Send order via WhatsApp
-        whatsapp_result = send_whatsapp_order(order)
-        
-        if whatsapp_result['success']:
-            # Update order as sent
-            order.kds_sent = True
-            order.kds_order_id = whatsapp_result.get('message_sid', str(order.id))
-            order.status = "confirmed"
-            db.session.commit()
-            
-            message_method = whatsapp_result.get('method', 'SMS')
-            return jsonify({
-                "success": True,
-                "message": f"Order sent to restaurant via {message_method} successfully",
-                "whatsapp_response": whatsapp_result,
-                "order": order.to_dict()
-            }), 200
-        else:
-            return jsonify({
-                "success": False,
-                "error": "Failed to send order via WhatsApp",
-                "details": whatsapp_result.get('error', 'Unknown error')
-            }), 500
-            
-    except Exception as e:
-        logging.error(f"Error sending to WhatsApp: {str(e)}")
-        db.session.rollback()
-        return jsonify({
-            "success": False,
-            "error": "Failed to send order via WhatsApp",
-            "message": str(e)
-        }), 500
 
 @app.route('/orders', methods=['GET'])
 def get_orders():
@@ -350,42 +284,3 @@ def get_order_by_id(order_id):
             "message": str(e)
         }), 500
 
-@app.route('/test_sms', methods=['POST'])
-def test_sms():
-    """Test SMS functionality"""
-    try:
-        from send_message import send_whatsapp_order
-        from datetime import datetime
-        
-        # Create a test order object
-        class TestOrder:
-            def __init__(self):
-                self.id = 999
-                self.customer_name = "Test Customer"
-                self.customer_phone = "+919087817751"
-                self.table_number = "Table 5"
-                self.total_amount = 250.0
-                self.status = "test"
-                self.created_at = datetime.now()
-                
-            def get_items(self):
-                return [
-                    {"name": "Chicken Biriyani", "quantity": 1, "price": 180.0, "total": 180.0},
-                    {"name": "Butter Naan", "quantity": 2, "price": 45.0, "total": 90.0}
-                ]
-        
-        test_order = TestOrder()
-        result = send_whatsapp_order(test_order)
-        
-        return jsonify({
-            "success": True,
-            "message": "Test SMS sent",
-            "result": result
-        }), 200
-        
-    except Exception as e:
-        logging.error(f"Test SMS error: {str(e)}")
-        return jsonify({
-            "success": False,
-            "error": str(e)
-        }), 500
